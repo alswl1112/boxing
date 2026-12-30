@@ -1,0 +1,764 @@
+# <!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BULLO LEAGUE - 불로 복싱</title>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--bg:#1c2427;--panel:#263034;--line:#3d4a4f;--text:#e8e6df;--mute:#9aa7aa;--blue:#3b6fc4;--red:#c0392b;--brass:#d6ad4f}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans KR',sans-serif;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:12px}
+.wrap{width:100%;max-width:980px;display:flex;flex-direction:column;gap:10px}
+.head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.head h1{font-family:'Do Hyeon',sans-serif;font-weight:400;font-size:26px;letter-spacing:.5px}
+.head h1 small{font-family:'Noto Sans KR';font-size:13px;color:var(--mute);margin-left:8px}
+button{font-family:inherit;cursor:pointer}
+.tb{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:6px 12px;border-radius:4px;font-size:12px}
+.tb:hover{background:#2f3b40}
+.arena{position:relative;height:455px;border:2px solid var(--line);border-radius:6px;overflow:hidden;background:#222b2f}
+canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;top:12px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.ph{width:36%;display:flex;flex-direction:column;gap:4px}
+.ph.r{align-items:flex-end}
+.hp{width:100%;height:16px;background:#141b1d;border:1px solid #000;overflow:hidden}
+.hp i{display:block;height:100%}
+.ph.l .hp i{background:var(--blue)}
+.ph.r .hp i{background:var(--red);margin-left:auto}
+.st{width:70%;height:5px;background:#141b1d}
+.st i{display:block;height:100%;background:#8fae6b}
+.ph.r .st i{margin-left:auto}
+.nm{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.ph.r .nm{flex-direction:row-reverse}
+.dots{display:flex;gap:4px}
+.dot{width:9px;height:9px;border:1px solid var(--mute);border-radius:50%}
+.dot.b{background:var(--blue);border-color:var(--blue)}
+.dot.r{background:var(--red);border-color:var(--red)}
+.timer{background:var(--panel);border:1px solid var(--line);padding:4px 18px;text-align:center}
+.timer b{display:block;font-family:'Do Hyeon';font-weight:400;font-size:24px;line-height:1.1}
+.timer span{font-size:12px;color:var(--brass)}
+.overlay{position:absolute;inset:0;background:rgba(20,26,28,.94);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:14px 22px;z-index:12;gap:10px}
+.overlay h2{font-family:'Do Hyeon';font-weight:400;font-size:42px;color:var(--brass)}
+.overlay p{font-size:13px;color:#c5cccd}
+.hidden{display:none!important}
+.view{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.opts{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;background:var(--panel);border:1px solid var(--line);padding:9px 16px;border-radius:4px}
+.og{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mute)}
+.chip{background:#1c2427;border:1px solid var(--line);color:var(--text);padding:3px 10px;border-radius:3px;font-size:12px}
+.chip.on{background:var(--brass);border-color:var(--brass);color:#1c2427;font-weight:700}
+input[type=text]{background:#141b1d;border:1px solid var(--line);color:var(--text);padding:7px 10px;border-radius:4px;font-size:14px;font-family:inherit;outline:none;text-align:center}
+input[type=text]:focus{border-color:var(--brass)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.big{padding:11px 22px;border:0;border-radius:4px;font-family:'Do Hyeon';font-size:18px;color:#fff;background:var(--blue)}
+.big.alt{background:var(--red)}
+.big.ghost{background:var(--panel);border:1px solid var(--line)}
+.big:hover{filter:brightness(1.12)}
+.code{font-family:'Do Hyeon';font-size:56px;letter-spacing:10px;color:var(--text);padding-left:10px}
+.banner{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;pointer-events:none;z-index:8}
+.banner b{font-family:'Do Hyeon';font-weight:400;font-size:58px;color:var(--brass);text-shadow:0 3px 0 #000;opacity:0;transition:opacity .15s}
+.banner b.show{opacity:1}
+.banner span{font-size:17px;font-weight:700;margin-top:4px;text-shadow:0 2px 4px #000}
+.keys{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.krow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.k{border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:7px 4px;text-align:center;background:#1c2427}
+.k.a{background:#3a474c;transform:translateY(2px)}
+.k b{display:block;font-size:17px;font-weight:700}
+.k span{font-size:12px;color:var(--mute)}
+.tip{font-size:12px;color:var(--mute);margin-top:8px;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>BULLO LEAGUE<small>불로 복싱</small></h1>
+    <div class="row" style="gap:6px">
+      <button class="tb" id="btnPause">일시정지 (P)</button>
+      <button class="tb" id="btnRestart">다시 시작</button>
+      <button class="tb" id="btnMenu">메뉴로</button>
+      <button class="tb" id="btnSound">사운드 켬</button>
+    </div>
+  </div>
+
+  <div class="arena">
+    <canvas id="cv" width="964" height="455"></canvas>
+    <div class="hud">
+      <div class="ph l">
+        <div class="hp"><i id="hp1" style="width:100%"></i></div>
+        <div class="st"><i id="st1" style="width:100%"></i></div>
+        <div class="nm"><span id="n1">1P</span><div class="dots" id="d1"></div></div>
+      </div>
+      <div class="timer"><span id="rl">1 / 5 라운드</span><b id="tm">60</b></div>
+      <div class="ph r">
+        <div class="hp"><i id="hp2" style="width:100%"></i></div>
+        <div class="st"><i id="st2" style="width:100%"></i></div>
+        <div class="nm"><span id="n2">2P</span><div class="dots" id="d2"></div></div>
+      </div>
+    </div>
+    <div class="banner"><b id="bt">ROUND 1</b><span id="bs"></span></div>
+
+    <div class="overlay hidden" id="pauseOv" style="z-index:11">
+      <h2>일시정지</h2>
+      <p>P 또는 ESC를 누르면 경기를 이어갑니다.</p>
+      <button class="big" id="btnResume">계속하기</button>
+    </div>
+
+    <div class="overlay" id="startOv">
+      <h2 id="ovT">불로 복싱</h2>
+      <p id="ovD">↑ 방향키 하나로 잽부터 어퍼컷까지 이어 치는 복싱 게임입니다.</p>
+
+      <div class="view" id="menuView">
+        <div class="opts">
+          <div class="og">AI 난이도
+            <button class="chip" data-k="aiDiff" data-v="EASY">쉬움</button>
+            <button class="chip on" data-k="aiDiff" data-v="NORMAL">보통</button>
+            <button class="chip" data-k="aiDiff" data-v="HARD">어려움</button></div>
+          <div class="og">라운드
+            <button class="chip" data-k="maxRounds" data-v="3">3</button>
+            <button class="chip on" data-k="maxRounds" data-v="5">5</button></div>
+          <div class="og">라운드 시간
+            <button class="chip" data-k="roundTime" data-v="30">30초</button>
+            <button class="chip" data-k="roundTime" data-v="45">45초</button>
+            <button class="chip on" data-k="roundTime" data-v="60">60초</button></div>
+        </div>
+        <div class="row">
+          <input type="text" id="nameIn" value="" maxlength="10" placeholder="내 이름" style="width:130px">
+          <button class="big" id="bAi">AI와 대결</button>
+          <button class="big alt" id="bHost">방 만들기</button>
+          <input type="text" id="codeIn" maxlength="5" placeholder="방 코드" style="width:100px;text-transform:uppercase">
+          <button class="big ghost" id="bJoin">입장</button>
+        </div>
+        <p id="netMsg" style="color:#e08a7d;min-height:18px"></p>
+      </div>
+
+      <div class="view hidden" id="lobbyView">
+        <p>상대에게 아래 코드를 알려주세요. 상대가 입장하면 바로 시작합니다.</p>
+        <div class="code" id="roomCode">-----</div>
+        <p id="lobbyMsg">방을 만드는 중…</p>
+        <button class="big ghost" id="bCancel">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="keys">
+    <div class="krow">
+      <div class="k" data-key="ArrowLeft"><b>←</b><span>왼쪽 이동</span></div>
+      <div class="k" data-key="ArrowRight"><b>→</b><span>오른쪽 이동</span></div>
+      <div class="k" data-key="ArrowUp"><b>↑</b><span>공격</span></div>
+      <div class="k" data-key="ArrowDown"><b>↓</b><span>가드</span></div>
+      <div class="k" data-key="Shift"><b>Shift</b><span>위빙</span></div>
+    </div>
+    <div class="tip">↑를 맞추며 이어 누르면 잽 → 투 → 훅 → 어퍼컷으로 콤보가 이어집니다. 헛치면 다시 잽부터 시작합니다.<br>다운되면 5초 안에 스페이스바를 연타해서 일어나세요. 회복한 체력만큼 상대도 같이 회복합니다.</div>
+  </div>
+</div>
+
+<script>
+(() => {
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+
+// ---------- Sound ----------
+let soundOn = true;
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+const SND = {
+  swing:['triangle',250,75,.08,.14], hit:['sawtooth',155,42,.13,.3], heavy:['square',115,28,.25,.4],
+  guard:['sine',320,140,.08,.2], weave:['sine',420,650,.1,.12], bell:['sine',880,880,.9,.3], count:['triangle',520,520,.18,.2]
+};
+function playLocal(t){
+  if(!soundOn||!SND[t]) return;
+  if(AC.state==='suspended') AC.resume();
+  const [type,f0,f1,d,v]=SND[t], n=AC.currentTime, o=AC.createOscillator(), g=AC.createGain();
+  o.type=type; o.frequency.setValueAtTime(f0,n); if(f1!==f0) o.frequency.exponentialRampToValueAtTime(f1,n+d);
+  g.gain.setValueAtTime(v,n); g.gain.exponentialRampToValueAtTime(.001,n+d);
+  o.connect(g); g.connect(AC.destination); o.start(n); o.stop(n+d);
+}
+
+// ---------- State ----------
+const config = {aiDiff:'NORMAL', maxRounds:5, roundTime:60, p1Name:'1P', p2Name:'2P'};
+const COL = {p1:['#3b6fc4','#274a8a'], p2:['#c0392b','#8a2419']};
+const PUNCHES = {
+  jab:{name:'잽',dmg:6,stam:8,range:120,windup:4,active:6,recovery:8,color:'#7fa6e0',knockback:10},
+  cross:{name:'투',dmg:11,stam:14,range:108,windup:7,active:7,recovery:12,color:'#b69ae0',knockback:18},
+  hook:{name:'훅',dmg:15,stam:18,range:88,windup:10,active:7,recovery:15,color:'#e6bd5c',knockback:24},
+  uppercut:{name:'어퍼컷',dmg:22,stam:25,range:74,windup:13,active:8,recovery:18,color:'#e8806f',knockback:32,guardBreak:true}
+};
+const SEQ = ['jab','cross','hook','uppercut'];
+
+let mode = 'AI';            // AI | HOST | GUEST
+let gameState = 'MENU';     // MENU INTRO PLAYING COUNTDOWN ROUND_END MATCH_END
+let isPaused = false, currentRound = 1, roundTimer = 60, timerAccum = 0;
+let screenShake = 0, hitstop = 0, crowdPhase = 0;
+let particles = [], trails = [], texts = [];
+let downedBoxer = null, downInfo = null, downLeft = 0, mashCount = 0, mashNeed = 10, aiMashAcc = 0;
+const keys = {};
+let evq = [];               // effect events sent to guest
+const emit = (...a) => { if (mode === 'HOST') evq.push(a); };
+const playSound = t => { playLocal(t); emit('s', t); };
+
+// ---------- Boxer ----------
+class Boxer {
+  constructor(id, x, facing, c) {
+    Object.assign(this, {id, startX:x, x, y:302, facing, mainColor:c[0], darkColor:c[1], roundsWon:0, maxHp:100, maxStamina:100, walkBob:0});
+    this.reset();
+  }
+  reset() {
+    Object.assign(this, {x:this.startX, hp:100, stamina:100, knockdowns:0, state:'IDLE', stateTimer:0, currentPunch:null,
+      lastLanded:null, hasHit:false, comboCount:0, comboTimer:0, weaveCd:0, counterWin:0, vx:0, buf:null, bufT:0});
+  }
+  nextPunch() {
+    if (this.lastLanded && this.comboTimer > 0) {
+      const n = SEQ[SEQ.indexOf(this.lastLanded) + 1];
+      if (n) return n;
+    }
+    return 'jab';
+  }
+  queueAction(a) {
+    if (this.canAct(a)) this.exec(a);
+    else if (['ATTACK','WEAVE','HITSTUN'].includes(this.state)) { this.buf = a; this.bufT = 15; }
+  }
+  canAct(a) {
+    if (['IDLE','WALK','GUARD'].includes(this.state)) return true;
+    if (this.state === 'ATTACK' && this.hasHit && this.currentPunch && a !== 'weave' && this.currentPunch.type !== 'uppercut') {
+      const p = this.currentPunch, total = p.windup + p.active + p.recovery;
+      return total - this.stateTimer >= p.windup + p.active;
+    }
+    return false;
+  }
+  exec(a) {
+    this.buf = null; this.bufT = 0;
+    if (a === 'weave') this.weave(); else this.punch(a === 'attack' ? this.nextPunch() : a);
+  }
+  weave() {
+    if (this.weaveCd > 0 || this.stamina < 12) return;
+    this.stamina -= 12; this.state = 'WEAVE'; this.stateTimer = 18; this.weaveCd = 26; this.counterWin = 25;
+    playSound('weave'); fText(this.x, this.y - 118, '위빙', '#7fc4e8', 15);
+  }
+  punch(type) {
+    const s = PUNCHES[type];
+    if (this.stamina < s.stam) { fText(this.x, this.y - 118, '스태미나 부족', '#9aa7aa', 13); return; }
+    const isChain = type !== 'jab' && this.lastLanded && this.comboTimer > 0;
+    this.stamina -= s.stam; this.state = 'ATTACK';
+    this.currentPunch = {type, ...s, isChain};
+    this.currentPunch.windup = isChain ? Math.max(2, s.windup - 2) : s.windup;
+    this.stateTimer = this.currentPunch.windup + s.active + s.recovery;
+    this.hasHit = false; playSound('swing');
+  }
+  update(opp) {
+    if (this.weaveCd > 0) this.weaveCd--;
+    if (this.counterWin > 0) this.counterWin--;
+    if (this.comboTimer > 0 && --this.comboTimer === 0) { this.comboCount = 0; this.lastLanded = null; }
+    if (this.bufT > 0) {
+      this.bufT--;
+      if (this.canAct(this.buf)) this.exec(this.buf); else if (!this.bufT) this.buf = null;
+    }
+    this.stamina = Math.min(this.maxStamina, this.stamina + (this.state === 'GUARD' ? .1 : this.state === 'IDLE' ? .36 : .28));
+    this.x += this.vx; this.vx *= .78;
+    this.x = Math.max(145, Math.min(820, this.x));
+    if (Math.abs(this.x - opp.x) < 54) this.x = this.x < opp.x ? opp.x - 54 : opp.x + 54;
+    if (this.state === 'KO' || this.state === 'DOWN') return;
+    if (this.stateTimer > 0) {
+      this.stateTimer--;
+      if (this.state === 'ATTACK' && this.currentPunch && !this.hasHit) {
+        const p = this.currentPunch, el = p.windup + p.active + p.recovery - this.stateTimer;
+        if (el >= p.windup && el <= p.windup + p.active && Math.abs(this.x - opp.x) <= p.range) {
+          this.hasHit = true; this.resolveHit(opp, p);
+        }
+      }
+      if (this.stateTimer <= 0) {
+        if (this.state === 'ATTACK' && !this.hasHit) { this.lastLanded = null; this.comboCount = 0; }
+        this.state = 'IDLE'; this.currentPunch = null;
+      }
+    }
+  }
+  resolveHit(t, p) {
+    if (t.state === 'WEAVE') { fText(t.x, t.y - 128, '회피', '#7fc4e8', 18); return; }
+    const counter = this.counterWin > 0;
+    let dmg = p.dmg * (counter ? 1.45 : 1) * (p.isChain ? 1.15 : 1), guarded = false;
+    if (t.state === 'GUARD') {
+      if (p.guardBreak) {
+        dmg *= .85; t.state = 'HITSTUN'; t.stateTimer = 18; fText(t.x, t.y - 134, '가드 브레이크', '#e8806f', 17);
+      } else {
+        guarded = true; dmg = Math.max(1, Math.round(dmg * .22)); t.stamina = Math.max(0, t.stamina - p.dmg * .6);
+      }
+    }
+    dmg = Math.round(dmg);
+    t.hp = Math.max(0, t.hp - dmg);
+    t.vx = this.facing * (guarded ? p.knockback * .45 : p.knockback * .85);
+    if (guarded) {
+      playSound('guard'); sparks(t.x - t.facing * 18, t.y - 70, '#9aa7aa', 7);
+      fText(t.x, t.y - 118, `막음 -${dmg}`, '#c5cccd', 14);
+    } else {
+      this.comboCount++; this.comboTimer = 85; this.lastLanded = p.type;
+      t.state = 'HITSTUN'; t.stateTimer = p.type === 'uppercut' ? 18 : 11;
+      const heavy = p.type === 'hook' || p.type === 'uppercut' || counter;
+      playSound(heavy ? 'heavy' : 'hit');
+      shake(counter ? 12 : heavy ? 8 : 4); hitstop = counter ? 5 : heavy ? 3 : 2;
+      sparks(t.x - t.facing * 14, t.y - 78, p.color, 15);
+      fText(t.x, t.y - 122, counter ? `카운터! -${dmg}` : p.isChain ? `연타 ${p.name} -${dmg}` : `${p.name} -${dmg}`, counter ? '#f2d060' : p.color, counter ? 20 : 17);
+      if (this.comboCount >= 2) fText(this.x, this.y - 144, `${this.comboCount}콤보`, '#f2d060', 16);
+    }
+    if (t.hp <= 0) knockdown(this, t);
+  }
+  draw() {
+    ctx.save(); ctx.translate(this.x, this.y);
+    ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(0, 12, 34, 9, 0, 0, 7); ctx.fill();
+    if (this.state === 'KO' || this.state === 'DOWN') { ctx.rotate(-this.facing * Math.PI * .46); ctx.translate(0, -14); }
+    let tilt = 0, duck = 0;
+    if (this.state === 'WEAVE') { tilt = this.facing * .34; duck = 15; }
+    else if (this.state === 'HITSTUN') tilt = -this.facing * .25;
+    ctx.translate(0, duck); ctx.rotate(tilt);
+    const bob = (this.state === 'IDLE' || this.state === 'WALK') ? Math.sin(this.walkBob) * 3 : 0;
+    ctx.fillStyle = '#d9a97c'; ctx.fillRect(-16, -24, 10, 32); ctx.fillRect(6, -24, 10, 32);
+    ctx.fillStyle = '#12181a'; ctx.fillRect(-19, 2, 14, 10); ctx.fillRect(5, 2, 14, 10);
+    ctx.fillStyle = '#eee'; ctx.fillRect(-19, 2, 14, 3); ctx.fillRect(5, 2, 14, 3);
+    ctx.fillStyle = this.mainColor; ctx.beginPath(); ctx.roundRect(-20, -48 + bob, 40, 28, 3); ctx.fill();
+    ctx.fillStyle = '#eee'; ctx.fillRect(-20, -48 + bob, 40, 6);
+    ctx.fillStyle = this.darkColor; ctx.fillRect(-20, -25 + bob, 40, 5);
+    ctx.fillStyle = '#e3b88a'; ctx.beginPath(); ctx.roundRect(-19, -86 + bob, 38, 40, 8); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -102 + bob, 16, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1a1512'; ctx.beginPath(); ctx.arc(0, -106 + bob, 16.5, Math.PI, 7); ctx.fill();
+    ctx.fillRect(-16 * this.facing, -108 + bob, 8 * this.facing, 12);
+    ctx.beginPath(); ctx.arc(8 * this.facing, -101 + bob, 2.3, 0, 7); ctx.fill();
+    if (this.state === 'WEAVE') { ctx.strokeStyle = 'rgba(127,196,232,.6)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -65, 52, 0, 7); ctx.stroke(); }
+    let bx = 8 * this.facing, by = -74 + bob, fx = 20 * this.facing, fy = -72 + bob;
+    if (this.state === 'GUARD') { bx = 14 * this.facing; by = -94 + bob; fx = 20 * this.facing; fy = -90 + bob; }
+    else if (this.state === 'ATTACK' && this.currentPunch) {
+      const p = this.currentPunch, el = p.windup + p.active + p.recovery - this.stateTimer;
+      let e = el < p.windup ? -.25 * el / p.windup : el <= p.windup + p.active ? 1 : 1 - (el - p.windup - p.active) / p.recovery;
+      if (p.type === 'jab') { fx = (20 + e * 70) * this.facing; fy = -84 + bob; }
+      else if (p.type === 'cross') { bx = (12 + e * 78) * this.facing; by = -82 + bob; }
+      else if (p.type === 'hook') { fx = (22 + e * 56) * this.facing; fy = -88 + bob - Math.sin(e * Math.PI) * 11; }
+      else { bx = (18 + e * 44) * this.facing; by = -70 - e * 45 + bob; }
+      if (e > .65 && gameState === 'PLAYING') {
+        const front = p.type === 'jab' || p.type === 'hook';
+        trails.push({x:this.x + (front ? fx : bx), y:this.y + (front ? fy : by), r:13, color:PUNCHES[p.type].color, life:6, maxLife:6});
+      }
+    }
+    this.glove(bx, by, 13, this.darkColor); this.glove(fx, fy, 14.5, this.mainColor);
+    ctx.restore();
+  }
+  glove(x, y, r, c) {
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x - 3 * this.facing, y - 4, r * .42, 0, 7); ctx.fill();
+    ctx.fillStyle = '#eee'; ctx.fillRect(x - r * .7, y + r * .55, r * 1.4, 4);
+  }
+}
+const p1 = new Boxer(1, 315, 1, COL.p1), p2 = new Boxer(2, 649, -1, COL.p2);
+
+// ---------- Effects ----------
+function sparks(x, y, color, n) {
+  emit('p', x, y, color, n);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, s = 2 + Math.random() * 6.5;
+    particles.push({x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 1.5, life:18 + Math.random() * 12, maxLife:30, color, size:3 + Math.random() * 3.5});
+  }
+}
+function fText(x, y, text, color, size = 16) {
+  emit('t', x, y, text, color, size);
+  texts.push({x, y, text, color, size, vy:-1.3, life:44, maxLife:44});
+}
+function shake(n) { screenShake = n; emit('k', n); }
+function showBanner(main, sub = '', dur = 1400) {
+  emit('b', main, sub, dur);
+  $('bt').textContent = main; $('bs').textContent = sub; $('bt').classList.add('show');
+  if (dur > 0) setTimeout(() => { if (gameState !== 'COUNTDOWN') { $('bt').classList.remove('show'); $('bs').textContent = ''; } }, dur);
+}
+function hideBanner() { emit('h'); $('bt').classList.remove('show'); $('bs').textContent = ''; }
+
+// ---------- Knockdown (space mash) ----------
+function knockdown(att, def) {
+  def.knockdowns++;
+  if (def.knockdowns >= 3) { def.state = 'KO'; endRound(att.id, '3다운 TKO'); return; }
+  def.state = 'DOWN'; downedBoxer = def; mashCount = 0; downLeft = 5; aiMashAcc = 0;
+  mashNeed = def.knockdowns === 1 ? 20 : 30;
+  gameState = 'COUNTDOWN'; playSound('bell');
+  showBanner('다운!', `${def.id === 1 ? config.p1Name : config.p2Name} 다운`, 0);
+}
+function stepDown(dt) {
+  const d = downedBoxer;
+  downLeft -= dt;
+  if (d.id === 2 && mode === 'AI') {
+    aiMashAcc += dt * ({EASY:3, NORMAL:4, HARD:5}[config.aiDiff]);
+    if (aiMashAcc >= 1) { mashCount += Math.floor(aiMashAcc); aiMashAcc %= 1; }
+  }
+  if (mashCount >= mashNeed) {
+    const heal = d.knockdowns === 1 ? 40 : 25, opp = d.id === 1 ? p2 : p1;
+    d.hp = heal; d.stamina = 70; d.state = 'IDLE';
+    opp.hp = Math.min(100, opp.hp + heal);
+    downedBoxer = null; gameState = 'PLAYING'; hideBanner(); playSound('bell');
+    showBanner('일어났다!', `양쪽 체력 +${heal}`, 1100);
+  } else if (downLeft <= 0) {
+    d.state = 'KO'; const w = d.id === 1 ? 2 : 1; downedBoxer = null; endRound(w, 'KO');
+  }
+}
+
+// ---------- AI ----------
+let aiT = 0, aiAct = 'IDLE';
+function updateAI() {
+  const P = {EASY:{rp:.16,mn:18,mx:28,sp:2.6,ag:.45}, NORMAL:{rp:.42,mn:10,mx:18,sp:3.3,ag:.72}, HARD:{rp:.72,mn:6,mx:12,sp:3.9,ag:.9}}[config.aiDiff];
+  const dist = Math.abs(p2.x - p1.x); aiT--;
+  if (p1.state === 'ATTACK' && dist < 130 && aiT <= 5) {
+    if (Math.random() < P.rp * .65 && p2.weaveCd === 0 && p2.stamina >= 15) { p2.queueAction('weave'); aiT = P.mn; return; }
+    if (Math.random() < P.rp) { aiAct = 'GUARD'; aiT = P.mn + 4; }
+  }
+  if (aiT <= 0) {
+    aiT = P.mn + Math.floor(Math.random() * (P.mx - P.mn)); const r = Math.random();
+    const go = a => { p2.queueAction(a); aiAct = 'IDLE'; };
+    if (dist > 118) aiAct = r < P.ag ? 'FORWARD' : 'IDLE';
+    else if (dist > 92) { if (r < .3) aiAct = 'FORWARD'; else if (r < .65) go('jab'); else if (r < .85) go('cross'); else aiAct = 'BACK'; }
+    else if (dist > 74) { if (r < .32) go('hook'); else if (r < .58) go('cross'); else if (r < .75) aiAct = 'GUARD'; else if (r < .88) aiAct = 'FORWARD'; else aiAct = 'BACK'; }
+    else { if (r < .38) go('uppercut'); else if (r < .68) go('hook'); else if (r < .84) aiAct = 'BACK'; else aiAct = 'GUARD'; }
+  }
+  if (['IDLE','WALK','GUARD'].includes(p2.state)) {
+    if (aiAct === 'FORWARD') { p2.x -= P.sp; p2.state = 'WALK'; p2.walkBob += .25; }
+    else if (aiAct === 'BACK') { p2.x += P.sp * .9; p2.state = 'WALK'; p2.walkBob += .25; }
+    else p2.state = aiAct === 'GUARD' ? 'GUARD' : 'IDLE';
+  }
+}
+
+// ---------- Input ----------
+function move(b, l, r, g) {
+  if (!['IDLE','WALK','GUARD'].includes(b.state)) return;
+  if (g) b.state = 'GUARD';
+  else if (l) { b.x -= 3.7; b.state = 'WALK'; b.walkBob += .26; }
+  else if (r) { b.x += 3.7; b.state = 'WALK'; b.walkBob += .26; }
+  else b.state = 'IDLE';
+}
+let rin = {l:0, r:0, g:0};   // remote (guest) held keys, seen by host
+
+function togglePause() {
+  if (mode !== 'AI' || (gameState !== 'PLAYING' && gameState !== 'COUNTDOWN')) return;
+  isPaused = !isPaused;
+  $('pauseOv').classList.toggle('hidden', !isPaused);
+  if (!isPaused) lastTime = performance.now();
+}
+const isShift = c => c === 'ShiftLeft' || c === 'ShiftRight';
+addEventListener('keydown', e => {
+  if (document.activeElement.tagName === 'INPUT') return;
+  if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+  if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
+  const card = document.querySelector(`.k[data-key="${isShift(e.code) ? 'Shift' : e.code}"]`);
+  if (card) card.classList.add('a');
+  if (e.repeat) return;
+  keys[e.code] = true;
+  if (isPaused) return;
+  const act = e.code === 'ArrowUp' ? 'attack' : isShift(e.code) ? 'weave' : e.code === 'Space' ? 'mash' : null;
+  if (!act) return;
+  if (mode === 'GUEST') { send({t:'a', a:act}); return; }
+  if (act === 'mash') { if (gameState === 'COUNTDOWN' && downedBoxer && downedBoxer.id === 1) mashCount++; }
+  else if (gameState === 'PLAYING') p1.queueAction(act);
+});
+addEventListener('keyup', e => {
+  keys[e.code] = false;
+  const card = document.querySelector(`.k[data-key="${isShift(e.code) ? 'Shift' : e.code}"]`);
+  if (card) card.classList.remove('a');
+});
+
+// ---------- Networking (PeerJS: room code) ----------
+let peer = null, conn = null;
+const send = m => { if (conn && conn.open) conn.send(m); };
+const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from({length:5}, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
+function closeNet() { try { conn && conn.close(); } catch (e) {} try { peer && peer.destroy(); } catch (e) {} conn = peer = null; rin = {l:0, r:0, g:0}; }
+const myName = () => $('nameIn').value.trim();
+function netErr(msg) { closeNet(); mode = 'AI'; showMenu('다이나믹 링', ''); $('netMsg').textContent = msg; }
+
+function hostRoom() {
+  if (typeof Peer === 'undefined') return netErr('연결 모듈을 불러오지 못했습니다. 인터넷 연결을 확인하세요.');
+  const code = newCode();
+  $('menuView').classList.add('hidden'); $('lobbyView').classList.remove('hidden');
+  $('roomCode').textContent = '-----'; $('lobbyMsg').textContent = '방을 만드는 중…';
+  peer = new Peer('dynring-' + code);
+  peer.on('open', () => { $('roomCode').textContent = code; $('lobbyMsg').textContent = '상대를 기다리는 중…'; });
+  peer.on('error', er => { if (er.type === 'unavailable-id') { closeNet(); hostRoom(); } else netErr('방을 만들 수 없습니다. 잠시 후 다시 시도하세요.'); });
+  peer.on('connection', c => {
+    if (conn) { c.close(); return; }
+    conn = c; setupConn();
+    c.on('data', onHostData);
+  });
+}
+function joinRoom() {
+  const code = $('codeIn').value.trim().toUpperCase();
+  if (code.length !== 5) { $('netMsg').textContent = '방 코드 5자리를 입력하세요.'; return; }
+  if (typeof Peer === 'undefined') return netErr('연결 모듈을 불러오지 못했습니다. 인터넷 연결을 확인하세요.');
+  $('netMsg').textContent = '입장하는 중…';
+  peer = new Peer();
+  peer.on('error', er => netErr(er.type === 'peer-unavailable' ? '해당 코드의 방을 찾을 수 없습니다.' : '연결에 실패했습니다.'));
+  peer.on('open', () => {
+    conn = peer.connect('dynring-' + code, {reliable:true});
+    setupConn();
+    conn.on('open', () => send({t:'hello', name:myName() || '2P'}));
+    conn.on('data', onGuestData);
+  });
+}
+function setupConn() {
+  conn.on('close', () => {
+    if (mode === 'AI' && !peer) return;
+    const was = gameState; closeNet(); mode = 'AI';
+    showMenu('연결이 끊어졌습니다', was === 'MENU' ? '' : '상대와의 연결이 끊어져 경기를 종료했습니다.');
+  });
+}
+function onHostData(m) {
+  if (m.t === 'hello') {
+    mode = 'HOST'; config.p1Name = myName() || '1P'; config.p2Name = m.name;
+    send({t:'start', n1:config.p1Name, n2:config.p2Name, rounds:config.maxRounds, time:config.roundTime});
+    startMatch();
+  } else if (m.t === 'in') rin = m.k;
+  else if (m.t === 'a' && gameState !== 'MENU') {
+    if (m.a === 'mash') { if (gameState === 'COUNTDOWN' && downedBoxer && downedBoxer.id === 2) mashCount++; }
+    else if (gameState === 'PLAYING') p2.queueAction(m.a);
+  }
+}
+function onGuestData(m) {
+  if (m.t === 'start') {
+    mode = 'GUEST'; config.p1Name = m.n1; config.p2Name = m.n2; config.maxRounds = m.rounds; config.roundTime = m.time;
+    startMatch();
+  } else if (m.t === 'end') { closeNet(); mode = 'AI'; showMenu(m.title, m.desc); }
+  else if (m.t === 's' && mode === 'GUEST') applySnap(m);
+}
+const snapBox = b => [Math.round(b.x * 10) / 10, b.state, b.stateTimer, b.currentPunch ? b.currentPunch.type : 0, b.currentPunch ? b.currentPunch.windup : 0, Math.round(b.hp), Math.round(b.stamina), b.walkBob];
+function applySnap(m) {
+  gameState = m.g; currentRound = m.r; roundTimer = m.tm; downInfo = m.d;
+  [p1, p2].forEach((b, i) => {
+    const s = m.b[i];
+    b.x = s[0]; b.state = s[1]; b.stateTimer = s[2];
+    b.currentPunch = s[3] ? {type:s[3], ...PUNCHES[s[3]], windup:s[4]} : null;
+    b.hp = s[5]; b.stamina = s[6]; b.walkBob = s[7];
+  });
+  if (p1.roundsWon !== m.w[0] || p2.roundsWon !== m.w[1]) { p1.roundsWon = m.w[0]; p2.roundsWon = m.w[1]; updateDots(); }
+  m.e.forEach(e => {
+    if (e[0] === 's') playLocal(e[1]);
+    else if (e[0] === 'p') sparks(e[1], e[2], e[3], e[4]);
+    else if (e[0] === 't') fText(e[1], e[2], e[3], e[4], e[5]);
+    else if (e[0] === 'k') shake(e[1]);
+    else if (e[0] === 'b') showBanner(e[1], e[2], e[3]);
+    else if (e[0] === 'h') hideBanner();
+  });
+  updateHUD();
+}
+
+// ---------- Match flow ----------
+function bindChips() {
+  document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+    b.parentElement.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    config[b.dataset.k] = isNaN(b.dataset.v) ? b.dataset.v : +b.dataset.v;
+  }));
+}
+function buildDots() {
+  ['d1', 'd2'].forEach(id => { $(id).innerHTML = ''; for (let i = 0; i < config.maxRounds; i++) $(id).appendChild(Object.assign(document.createElement('span'), {className:'dot'})); });
+}
+function updateDots() {
+  for (let i = 0; i < config.maxRounds; i++) {
+    const a = $('d1').children[i], b = $('d2').children[i];
+    if (a) a.className = i < p1.roundsWon ? 'dot b' : 'dot';
+    if (b) b.className = i < p2.roundsWon ? 'dot r' : 'dot';
+  }
+}
+function showMenu(title, desc) {
+  gameState = 'MENU'; isPaused = false;
+  $('pauseOv').classList.add('hidden'); hideBanner(); downInfo = null; downedBoxer = null;
+  $('ovT').textContent = title;
+  $('ovD').textContent = desc || '↑ 방향키 하나로 잽부터 어퍼컷까지 이어 치는 복싱 게임입니다.';
+  $('menuView').classList.remove('hidden'); $('lobbyView').classList.add('hidden');
+  $('netMsg').textContent = ''; $('startOv').classList.remove('hidden');
+  updateButtons();
+}
+function updateButtons() {
+  $('btnPause').style.display = $('btnRestart').style.display = mode === 'AI' ? '' : 'none';
+}
+function startAI() { mode = 'AI'; config.p1Name = myName() || '1P'; config.p2Name = `AI (${{EASY:'쉬움', NORMAL:'보통', HARD:'어려움'}[config.aiDiff]})`; startMatch(); }
+function startMatch() {
+  isPaused = false; $('pauseOv').classList.add('hidden');
+  currentRound = 1; p1.roundsWon = p2.roundsWon = 0;
+  buildDots(); updateDots(); updateButtons();
+  $('startOv').classList.add('hidden'); startRound();
+}
+function startRound() {
+  p1.reset(); p2.reset(); roundTimer = config.roundTime; timerAccum = 0;
+  particles = []; trails = []; texts = []; downedBoxer = null; downInfo = null; gameState = 'INTRO';
+  updateHUD(); showBanner(`${currentRound}라운드`, '준비…', 1150);
+  setTimeout(() => { if (gameState === 'INTRO') { playSound('bell'); showBanner('시작!', '', 650); gameState = 'PLAYING'; } }, 1200);
+}
+function endRound(winner, reason) {
+  if (gameState === 'ROUND_END' || gameState === 'MATCH_END') return;
+  gameState = 'ROUND_END'; downInfo = null; playSound('bell');
+  let sub = '무승부 라운드';
+  if (winner === 1) { p1.roundsWon++; sub = `${config.p1Name} 라운드 승리`; }
+  else if (winner === 2) { p2.roundsWon++; sub = `${config.p2Name} 라운드 승리`; }
+  updateDots(); showBanner(reason, sub, 2100);
+  const need = Math.ceil(config.maxRounds / 2);
+  setTimeout(() => {
+    if (mode === 'AI' && gameState === 'MENU') return;
+    if (p1.roundsWon >= need || p2.roundsWon >= need || currentRound >= config.maxRounds) finishMatch();
+    else { currentRound++; startRound(); }
+  }, 2300);
+}
+function finishMatch() {
+  gameState = 'MATCH_END';
+  const title = p1.roundsWon > p2.roundsWon ? `${config.p1Name} 챔피언` : p2.roundsWon > p1.roundsWon ? `${config.p2Name} 챔피언` : '무승부';
+  const desc = `최종 스코어 ${p1.roundsWon} : ${p2.roundsWon}`;
+  if (mode === 'HOST') { send({t:'end', title, desc}); const old = mode; setTimeout(() => { closeNet(); mode = 'AI'; }, 500); }
+  mode = mode === 'HOST' ? 'AI' : mode;
+  showMenu(title, desc);
+}
+function updateHUD() {
+  $('hp1').style.width = p1.hp + '%'; $('hp2').style.width = p2.hp + '%';
+  $('st1').style.width = p1.stamina + '%'; $('st2').style.width = p2.stamina + '%';
+  $('n1').textContent = `${config.p1Name} (${Math.round(p1.hp)})`;
+  $('n2').textContent = `(${Math.round(p2.hp)}) ${config.p2Name}`;
+  $('rl').textContent = `${currentRound} / ${config.maxRounds} 라운드`;
+  $('tm').textContent = Math.ceil(roundTimer);
+}
+
+// ---------- Drawing ----------
+function drawArena() {
+  ctx.clearRect(0, 0, cv.width, cv.height); ctx.save();
+  if (screenShake > 0) { ctx.translate((Math.random() - .5) * screenShake, (Math.random() - .5) * screenShake); screenShake *= .82; if (screenShake < .4) screenShake = 0; }
+  ctx.fillStyle = '#273136'; ctx.fillRect(0, 0, cv.width, 260);
+  ctx.fillStyle = '#2f3a40'; for (let i = 0; i < 6; i++) ctx.fillRect(i * 170 + 20, 20, 120, 70);   // gym banners
+  crowdPhase += .03; ctx.fillStyle = '#1a2124';
+  for (let i = 0; i < 29; i++) { ctx.beginPath(); ctx.arc(i * 35 + 8, 196 + Math.sin(crowdPhase + i * .7) * 2, 13, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#b8a584';
+  ctx.beginPath(); ctx.moveTo(105, 228); ctx.lineTo(859, 228); ctx.lineTo(924, 378); ctx.lineTo(40, 378); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,30,20,.3)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(482, 300, 110, 28, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = '#3a2f26'; ctx.fillRect(40, 378, 884, 34);
+  const rc = ['#c0392b', '#e8e6df', '#3b6fc4'], br = [176, 196, 216], fr = [275, 305, 335];
+  rc.forEach((c, i) => { ctx.strokeStyle = c; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(105, br[i]); ctx.lineTo(859, br[i]); ctx.stroke(); });
+  ctx.fillStyle = COL.p1[0]; ctx.fillRect(96, 158, 18, 138);
+  ctx.fillStyle = COL.p2[0]; ctx.fillRect(850, 158, 18, 138);
+  if (gameState === 'PLAYING') {
+    ctx.save(); ctx.strokeStyle = 'rgba(40,30,20,.35)'; ctx.lineWidth = 2; ctx.setLineDash([5, 6]);
+    ctx.beginPath(); ctx.moveTo(p1.x + 25, 314); ctx.lineTo(p2.x - 25, 314); ctx.stroke(); ctx.restore();
+  }
+  for (let i = trails.length - 1; i >= 0; i--) {
+    const t = trails[i]; if (--t.life <= 0) { trails.splice(i, 1); continue; }
+    ctx.globalAlpha = t.life / t.maxLife * .45; ctx.fillStyle = t.color;
+    ctx.beginPath(); ctx.arc(t.x, t.y, t.r * t.life / t.maxLife, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  if (p1.state === 'ATTACK') { p2.draw(); p1.draw(); } else { p1.draw(); p2.draw(); }
+  rc.forEach((c, i) => {
+    ctx.strokeStyle = c; ctx.globalAlpha = .72; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(105, br[i]); ctx.lineTo(42, fr[i]); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(859, br[i]); ctx.lineTo(922, fr[i]); ctx.stroke();
+  });
+  ctx.globalAlpha = 1; ctx.fillStyle = '#4a5a60'; ctx.fillRect(34, 255, 14, 130); ctx.fillRect(916, 255, 14, 130);
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += .25;
+    if (--p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.globalAlpha = p.life / p.maxLife; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (let i = texts.length - 1; i >= 0; i--) {
+    const f = texts[i]; f.y += f.vy;
+    if (--f.life <= 0) { texts.splice(i, 1); continue; }
+    ctx.globalAlpha = Math.min(1, f.life / f.maxLife * 1.4);
+    ctx.font = `700 ${f.size}px "Noto Sans KR",sans-serif`; ctx.textAlign = 'center';
+    ctx.fillStyle = '#000'; ctx.fillText(f.text, f.x + 1.5, f.y + 1.5); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1; ctx.restore();
+
+  if (downInfo) {   // get-up gauge
+    const mine = mode === 'GUEST' ? 2 : 1, me = downInfo.id === mine;
+    const ratio = Math.min(1, downInfo.m / downInfo.n);
+    const urgent = downInfo.l < 2 && ratio < 1;
+
+    // 키를 누를 때마다 버튼이 순간적으로 커지도록 표시
+    if (drawArena.pm !== downInfo.m) { drawArena.pm = downInfo.m; drawArena.flash = 1; }
+    drawArena.flash = (drawArena.flash || 0) * 0.82;
+
+    // 화면 전체를 살짝 어둡게
+    ctx.fillStyle = 'rgba(10,14,16,0.4)';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+
+    // 안내 패널
+    const px = 212, py = 298, pw = 540, ph = 150;
+    ctx.fillStyle = 'rgba(20,27,29,0.95)';
+    ctx.fillRect(px, py, pw, ph);
+    ctx.strokeStyle = me ? (urgent ? '#e0584a' : '#d6ad4f') : '#5a6a70';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(px, py, pw, ph);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = me ? '#d6ad4f' : '#9aa7aa';
+    ctx.font = '700 26px "Noto Sans KR"';
+    ctx.fillText(me ? '스페이스바를 연타하세요!' : '상대가 일어나려 합니다', 482, py + 34);
+
+    // 남은 시간 (우측 상단, 2초 미만이면 빨간색)
+    ctx.textAlign = 'right';
+    ctx.fillStyle = urgent ? '#e0584a' : '#e8e6df';
+    ctx.font = '700 24px "Noto Sans KR"';
+    ctx.fillText(`${Math.max(0, downInfo.l).toFixed(1)}초`, px + pw - 16, py + 34);
+
+    // 스페이스바 아이콘 (내가 다운됐을 때만, 누를 때마다 커짐)
+    if (me) {
+      const s = 1 + drawArena.flash * 0.25;
+      ctx.save();
+      ctx.translate(482, py + 74);
+      ctx.scale(s, s);
+      ctx.fillStyle = drawArena.flash > 0.1 ? '#f2d060' : '#e8e6df';
+      ctx.fillRect(-100, -17, 200, 34);
+      ctx.fillStyle = '#1c2427';
+      ctx.textAlign = 'center';
+      ctx.font = '700 17px "Noto Sans KR"';
+      ctx.fillText('SPACE', 0, 6);
+      ctx.restore();
+    }
+
+    // 진행 게이지
+    const bx = px + 30, by = py + 102, bw = pw - 60, bh = 30;
+    ctx.fillStyle = '#0d1214';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = urgent ? '#e0584a' : '#8fae6b';
+    ctx.fillRect(bx, by, bw * ratio, bh);
+    ctx.strokeStyle = '#e8e6df';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, by, bw, bh);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.font = '700 20px "Noto Sans KR"';
+    ctx.fillText(`${downInfo.m} / ${downInfo.n}`, 482, by + 22);
+  }}
+
+// ---------- Loop ----------
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - lastTime) / 1000); lastTime = now;
+  if (!isPaused) {
+    if (mode === 'GUEST') {
+      if (gameState === 'PLAYING') send({t:'in', k:{l:keys.ArrowLeft ? 1 : 0, r:keys.ArrowRight ? 1 : 0, g:keys.ArrowDown ? 1 : 0}});
+    } else if (hitstop > 0) hitstop--;
+    else if (gameState === 'PLAYING') {
+      timerAccum += dt;
+      if (timerAccum >= 1) {
+        timerAccum -= 1; roundTimer = Math.max(0, roundTimer - 1);
+        if (roundTimer === 0) endRound(p1.hp > p2.hp ? 1 : p2.hp > p1.hp ? 2 : 0, '시간 종료');
+      }
+      move(p1, keys.ArrowLeft, keys.ArrowRight, keys.ArrowDown);
+      if (mode === 'AI') updateAI(); else move(p2, rin.l, rin.r, rin.g);
+      p1.update(p2); p2.update(p1); updateHUD();
+    } else if (gameState === 'COUNTDOWN' && downedBoxer) stepDown(dt);
+
+    if (mode !== 'GUEST') {
+      downInfo = (gameState === 'COUNTDOWN' && downedBoxer) ? {id:downedBoxer.id, m:mashCount, n:mashNeed, l:downLeft} : null;
+      if (mode === 'HOST') send({t:'s', g:gameState, r:currentRound, tm:roundTimer, w:[p1.roundsWon, p2.roundsWon], b:[snapBox(p1), snapBox(p2)], d:downInfo, e:evq.splice(0)});
+    }
+  }
+  drawArena(); requestAnimationFrame(loop);
+}
+
+// ---------- Buttons ----------
+$('bAi').onclick = startAI;
+$('bHost').onclick = () => { $('netMsg').textContent = ''; hostRoom(); };
+$('bJoin').onclick = joinRoom;
+$('bCancel').onclick = () => { closeNet(); mode = 'AI'; showMenu('불로 복싱', ''); };
+$('btnPause').onclick = $('btnResume').onclick = togglePause;
+$('btnRestart').onclick = () => { if (mode === 'AI' && gameState !== 'MENU') startMatch(); };
+$('btnMenu').onclick = () => { closeNet(); mode = 'AI'; showMenu('불로 복싱', ''); };
+$('btnSound').onclick = e => { soundOn = !soundOn; e.currentTarget.textContent = soundOn ? '사운드 켬' : '사운드 끔'; };
+bindChips(); buildDots(); updateButtons(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
